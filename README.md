@@ -11,21 +11,57 @@ A simple website that enables users to search for households, appliances, locati
 
 ### Home Page
 
-![Home Page](public/homepage.jpeg)
+![Home Page](public/homepage_v2.jpeg)
 
 ### Search Page
 
-![Search Page](public/searchpage.jpeg)
+![Search Page](public/searchpage_v2.jpeg)
 
 ## Tech Stack
 
-**Frontend:** Astro, TailwindCSS, DaisyUI, AlpineJS
+- **Website:** [Astro](https://astro.build/), [Pico CSS](https://picocss.com/), [Alpine.js](https://alpinejs.dev/)
+- **Databases:** Neo4j, PostgreSQL
 
-**Backend:** Neo4j, Supabase
+## Run Locally
+
+1. Clone the project:
+
+```bash
+  git clone https://github.com/ezzylan/residential-energy-monitoring-system
+```
+
+2. Go to the project directory:
+
+```bash
+  cd residential-energy-monitoring-system
+```
+
+3. Install dependencies:
+
+```bash
+  pnpm install
+```
+
+4. Copy the example environment variables file:
+
+```bash
+  cp .env.example .env
+```
+
+5. Add your environment variables to `.env`
+
+6. Start the server:
+
+```bash
+  pnpm dev # without Docker
+  pnpm start # with Docker
+```
+
+> 💡 Make sure to have both databases running first before starting the server
 
 ## Environment Variables
 
-To run this project, you will need to add the following environment variables to your .env file:
+To run this project, you will need to add the following environment variables to your `.env` file:
 
 ### Neo4j
 
@@ -33,45 +69,32 @@ To run this project, you will need to add the following environment variables to
 - `NEO4J_USERNAME`
 - `NEO4J_PASSWORD`
 
-### Supabase
+> 💡 Refer [here](https://neo4j.com/docs/aura/) to setup Neo4j
 
-- `SUPABASE_URL`
-- `SUPABASE_KEY`
+### PostgreSQL
 
-## Run Locally
+- `POSTGRES_URL`
 
-Clone the project:
+### PostgreSQL (Docker only)
 
-```bash
-  git clone https://github.com/ezzylan/residential-energy-monitoring-system
-```
+- `POSTGRES_USER`
+- `POSTGRES_PASSWORD`
+- `POSTGRES_DB`
 
-Go to the project directory:
+## Database Setup
 
-```bash
-  cd residential-energy-monitoring-system
-```
-
-Install dependencies:
-
-```bash
-  bun install
-```
-
-Start the server:
-
-```bash
-  bun dev
-```
+Use the CSV files in the `data` folder to fill the databases with the appropriate data.
 
 ## Contributing
 
 Contributions are always welcome!
 
-See `contributing.md` for ways to get started.
-
-Please adhere to this project's `code of conduct`.
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests if applicable
+5. Submit a pull request
 
 ## License
 
-[MIT](https://choosealicense.com/licenses/mit/)
+This project is licensed under the MIT License - see the [LICENSE](LICENSE.txt) file for details.

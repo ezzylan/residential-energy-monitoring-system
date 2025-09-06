@@ -1,0 +1,29 @@
+services:
+    postgres:
+        image: postgres:latest
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: ${POSTGRES_USER}
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+            POSTGRES_DB: ${POSTGRES_DB}
+        ports:
+            - "5432:5432"
+        volumes:
+            - ./postgres_init:/docker-entrypoint-initdb.d
+            - ./data:/data
+
+#     neo4j:
+#         image: neo4j:latest
+#         restart: unless-stopped
+#         environment:
+#             NEO4J_AUTH: ${NEO4J_USERNAME}/${NEO4J_PASSWORD}
+#         ports:
+#             - "7474:7474"
+#             - "7687:7687"
+#         volumes:
+#             - neo4jdata:/data
+#             - neo4jlogs:/logs
+
+# volumes:
+#     neo4jdata:
+#     neo4jlogs:

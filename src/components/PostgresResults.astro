@@ -1,0 +1,64 @@
+---
+import type { ResultPostgres } from "src/types/postgres";
+
+interface Props extends Omit<ResultPostgres, "execTime"> {
+	filter: string;
+}
+
+const { filter, households, appliances, locations, energySources } =
+	Astro.props;
+---
+{
+	filter !== "Household" && households.length > 0 && (
+		<details>
+			<summary>Households</summary>
+			<ul>
+				{households.map(household => <li>{household}</li>)}
+			</ul>
+		</details>
+		<hr />
+	)
+}
+
+{
+	filter !== "Appliance" && appliances.length > 0 && (
+		<details>
+			<summary>Appliances</summary>
+			<ul>
+				{appliances.map(appliance =><li>{appliance}</li>)}
+			</ul>
+		</details>
+		<hr />
+	)
+}
+
+{
+	filter !== "Location" && locations.length > 0 && (
+		<details>
+			<summary>Locations</summary>
+			<ul>
+				{locations.map(location => <li>{location}</li>)}
+			</ul>
+		</details>
+		<hr />
+	)
+}
+
+{
+	filter !== "EnergySource" && energySources.length > 0 && (
+		<details>
+			<summary>Energies</summary>
+			<ul>
+				{energySources.map(energySource => <li>{energySource}</li>)}
+			</ul>
+		</details>
+	)
+}
+
+<style>
+	ul {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.5rem;
+	}
+</style>

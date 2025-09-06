@@ -1,120 +1,152 @@
 ---
 import Layout from "@layouts/Layout.astro";
-import { driver } from "@lib/neo4j";
-import { startCase } from "lodash-es";
+import driver from "@lib/neo4j";
 import Neo4jResults from "@components/Neo4jResults.astro";
-import SupabaseResults from "@components/SupabaseResults.astro";
-import { supabaseQueries } from "@utils/supabaseQueries";
 import { getNeo4jExecTime } from "@utils/getExecTime";
+import {
+	getApplianceData,
+	getEnergySourceData,
+	getHouseholdData,
+	getLocationData,
+} from "@utils/postgresQueries";
+import type { ResultPostgres } from "src/types/postgres";
+import PostgresResults from "@components/PostgresResults.astro";
+import type { Neo4jError, EagerResult } from "neo4j-driver";
+import type { SearchParams } from "src/types/searchParams";
 
-const database = Astro.url.searchParams.get("database") || "";
+const database = Astro.url.searchParams.get(
+	"database"
+) as SearchParams["database"];
 const search = Astro.url.searchParams.get("search") || "";
-const filter = Astro.url.searchParams.get("filter") || "";
+const filter = Astro.url.searchParams.get("filter") as SearchParams["filter"];
 
-let resultNeo4j = null;
-let resultSupabase = null;
+let resultNeo4j = null as EagerResult | null;
+let resultPostgres = null as ResultPostgres | null;
 
 if (database === "Neo4j") {
 	const property = filter === "Household" ? "id" : "name";
 
 	try {
-		const { records, summary } = await driver.executeQuery(
+		resultNeo4j = await driver.executeQuery(
 			`PROFILE CYPHER runtime = pipelined MATCH (:${filter} {${property}: $search})--(n) RETURN labels(n) AS label, n.name AS name, n.id AS id`,
 			{ search },
 			{ database: "neo4j" }
 		);
-
-		resultNeo4j = records.length > 0 && { records, summary };
 	} catch (err) {
-		console.log(`Error in query\n${err}`);
+		const error = err as { code: Neo4jError; message: string };
+
+		console.error("Neo4j error code:", error.code);
+		console.error("Error message:", error.message);
 	}
 } else {
-	resultSupabase = await supabaseQueries(filter, search);
+	switch (filter) {
+		case "Household":
+			resultPostgres = await getHouseholdData(search);
+			break;
+
+		case "Appliance":
+			resultPostgres = await getApplianceData(search);
+			break;
+
+		case "Location":
+			resultPostgres = await getLocationData(search);
+			break;
+
+		case "EnergySource":
+			resultPostgres = await getEnergySourceData(search);
+			break;
+
+		default:
+			break;
+	}
 }
 
-// resultNeo4j &&
-// 	console.log(resultNeo4j.summary.profile.arguments["string-representation"]);
-// resultNeo4j &&
-// 	console.log(
-// 		getNeo4jExecTime(
-// 			resultNeo4j.summary.profile.arguments["string-representation"]
-// 		)
-// 	);
+const execTime = () => {
+	if (resultNeo4j) {
+		const profile = resultNeo4j.summary.profile;
 
-// resultSupabase && console.log(resultSupabase);
+		return profile !== false
+			? getNeo4jExecTime(profile.arguments["string-representation"])
+			: 0;
+	} else if (resultPostgres) {
+		return resultPostgres.execTime.toFixed(3);
+	}
+};
 ---
 
 <Layout title="REMS">
-	<nav class="navbar bg-base-100">
-		<div class="navbar-start"></div>
-		<div class="navbar-center">
-			<a href="/" class="btn btn-ghost text-xl">
-				Residential Energy Monitoring System
-			</a>
-		</div>
-		<div class="navbar-end"></div>
+	<nav style="padding: 0 1rem">
+		<ul></ul>
+		<ul>
+			<li>
+				<strong>
+					<a href="/">Residential Energy Monitoring System</a>
+				</strong>
+			</li>
+		</ul>
+		<ul></ul>
 	</nav>
 
-	<main class="container mx-auto p-8 prose">
-		<div class="flex flex-col md:flex-row justify-between pb-8 gap-4">
-			<div>
-				<h1>{startCase(filter)}:</h1>
-				<p class="text-xl">{search}</p>
-			</div>
+	<main style="max-width: 700px">
+		<h1 style="display: inline">
+			{filter}: <i style="font-weight: 400">
+				{filter === "Household" ? "#" : ""}{search}
+			</i>
+		</h1>
 
-			<div class="stats bg-primary text-primary-content">
-				<div class="stat">
-					<div class="stat-figure text-secondary">
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							fill="none"
-							viewBox="0 0 24 24"
-							stroke-width="1.5"
-							stroke="currentColor"
-							class="size-6"
-						>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-							></path>
-						</svg>
-					</div>
-					<div class="stat-title">Query Time</div>
-					<div class="stat-value">
-						in
-						{
-							resultNeo4j &&
-								getNeo4jExecTime(
-									resultNeo4j.summary.profile.arguments[
-										"string-representation"
-									]
-								)
-						}
-						{resultSupabase && resultSupabase.execTime.toFixed(3)}
-						ms
-					</div>
-					<div class="stat-desc">Using {database}</div>
-				</div>
-			</div>
-		</div>
+		<blockquote style="margin-bottom: 2rem">
+			<ul x-data="stats">
+				<li>
+					<h4 style="display: inline">
+						Query Time ({database}):
+						<p style="display: inline; font-weight: 400">
+							{execTime} ms
+						</p>
+					</h4>
+				</li>
+				<li>
+					<h4 style="display: inline">
+						Largest Contentful Paint:
+						<p style="display: inline; font-weight: 400">
+							<span x-text="lcpResult"></span>
+						</p>
+					</h4>
+				</li>
+			</ul>
+		</blockquote>
 
-		{!resultNeo4j && !resultSupabase && <p>No record found...</p>}
+		{!resultNeo4j && !resultPostgres && <p>No record found...</p>}
 		{
 			resultNeo4j && resultNeo4j.records.length > 0 && (
 				<Neo4jResults records={resultNeo4j.records} />
 			)
 		}
 		{
-			resultSupabase && (
-				<SupabaseResults
+			resultPostgres && (
+				<PostgresResults
 					filter={filter}
-					households={resultSupabase.households}
-					appliances={resultSupabase.appliances}
-					locations={resultSupabase.locations}
-					energySources={resultSupabase.energySources}
+					households={resultPostgres.households}
+					appliances={resultPostgres.appliances}
+					locations={resultPostgres.locations}
+					energySources={resultPostgres.energySources}
 				/>
 			)
 		}
 	</main>
 </Layout>
+
+<script>
+	import { onLCP } from "web-vitals";
+	import Alpine from "alpinejs";
+
+	document.addEventListener("alpine:init", () => {
+		Alpine.data("stats", () => ({
+			lcpResult: "Calculating...",
+			init() {
+				onLCP(
+					({ value }) => (this.lcpResult = `${value.toFixed(3)} ms`)
+				);
+			},
+		}));
+	});
+</script>

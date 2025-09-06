@@ -1,120 +1,138 @@
 ---
 import Layout from "@layouts/Layout.astro";
-import { supabase } from "@lib/supabase";
+import { actions, isInputError } from "astro:actions";
 
-const { data: appliances } = await supabase.from("appliance").select();
-const { data: locations } = await supabase.from("location").select();
-const { data: energySources } = await supabase.from("energy_source").select();
+const appliances = [
+	"Water Heater",
+	"Air Conditioner",
+	"Refrigerator",
+	"Clothes Washer",
+	"Clothes Dryer",
+	"Television",
+	"Stove",
+	"Microwave Oven",
+	"Computer",
+	"Lighting",
+];
+
+const locations = [
+	"Bedroom",
+	"Bathroom",
+	"Kitchen",
+	"Dining Room",
+	"Laundry Room",
+	"Living Room",
+];
+
+const energySources = [
+	"Natural Gas",
+	"Propane",
+	"Kerosene",
+	"Electricity",
+	"Solar",
+	"Other",
+];
+
+const result = Astro.getActionResult(actions.search);
+const inputErrors = isInputError(result?.error) ? result.error.fields : {};
+
+if (result && !result.error) {
+	return Astro.redirect(
+		`/search?database=${result.data.database}&search=${result.data.search}&filter=${result.data.filter}`
+	);
+}
 ---
 
 <Layout title="REMS">
-	<main class="container mx-auto px-4 h-screen prose flex items-center">
-		<div class="text-center">
-			<h1>Residential Energy Monitoring System</h1>
+	<main>
+		<h1>Residential Energy Monitoring System</h1>
 
-			<form id="form" class="flex flex-col gap-8" action="/search">
-				<div class="flex gap-2 justify-center items-center">
-					<div class="form-control">
-						<label for="neo4j" class="label cursor-pointer">
-							<span class="label-text pe-2">Neo4j</span>
-							<input
-								type="radio"
-								id="neo4j"
-								name="database"
-								value="Neo4j"
-								class="radio checked:bg-accent"
-								checked
-							/>
-						</label>
-					</div>
-					<div class="form-control">
-						<label for="postgresql" class="label cursor-pointer">
-							<span class="label-text pe-2">PostgreSQL</span>
-							<input
-								type="radio"
-								id="postgresql"
-								name="database"
-								value="PostgreSQL"
-								class="radio checked:bg-accent"
-							/>
-						</label>
-					</div>
+		<form method="POST" action={actions.search}>
+			<fieldset>
+				<input
+					type="radio"
+					name="database"
+					id="neo4j"
+					value="Neo4j"
+					checked
+				/>
+				<label for="neo4j">Neo4j</label>
+				<input
+					type="radio"
+					name="database"
+					id="postgresql"
+					value="PostgreSQL"
+				/>
+				<label for="postgresql">PostgreSQL</label>
+			</fieldset>
+			<div
+				style="display: flex; gap: 1rem;"
+				x-data="remsForm"
+				x-effect="togglePlaceholder()"
+			>
+				<div>
+					<input
+						id="search"
+						name="search"
+						type="search"
+						style="width: 18rem"
+						aria-invalid={inputErrors.search ? "true" : undefined}
+						aria-describedby="invalid-search"
+						:placeholder="placeholder"
+						list="options"
+						required
+					/>
+					{
+						inputErrors.search && (
+							<small id="invalid-search">
+								{inputErrors.search[0]}
+							</small>
+						)
+					}
 				</div>
-				<div
-					class="flex gap-2"
-					x-data="remsForm"
-					x-effect="togglePlaceholder()"
+
+				<template x-if="filter === 'Appliance'">
+					<datalist id="options">
+						{
+							appliances.map((appliance) => (
+								<option value={appliance} />
+							))
+						}
+					</datalist>
+				</template>
+				<template x-if="filter === 'Location'">
+					<datalist id="options">
+						{
+							locations.map((location) => (
+								<option value={location} />
+							))
+						}
+					</datalist>
+				</template>
+				<template x-if="filter === 'EnergySource'">
+					<datalist id="options">
+						{
+							energySources.map((energySource) => (
+								<option value={energySource} />
+							))
+						}
+					</datalist>
+				</template>
+
+				<select
+					name="filter"
+					aria-label="Select filter..."
+					style="width: 9rem;"
+					x-model="filter"
 				>
-					<label
-						for="search"
-						class="input input-bordered flex items-center gap-2 w-full"
-					>
-						<input
-							id="search"
-							name="search"
-							type="text"
-							class="grow"
-							:placeholder="placeholder"
-							list="options"
-							required
-						/>
-
-						<template x-if="filter === 'Appliance'">
-							<datalist id="options">
-								{
-									appliances &&
-										appliances.map((appliance) => (
-											<option value={appliance.name} />
-										))
-								}
-							</datalist>
-						</template>
-						<template x-if="filter === 'Location'">
-							<datalist id="options">
-								{
-									locations &&
-										locations.map((location) => (
-											<option value={location.name} />
-										))
-								}
-							</datalist>
-						</template>
-						<template x-if="filter === 'EnergySource'">
-							<datalist id="options">
-								{
-									energySources &&
-										energySources.map((energySource) => (
-											<option value={energySource.name} />
-										))
-								}
-							</datalist>
-						</template>
-
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							viewBox="0 0 16 16"
-							fill="currentColor"
-							class="w-4 h-4 opacity-70"
-							><path
-								fill-rule="evenodd"
-								d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 0 1 1-1.06 1.06l-2.755-2.754ZM10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z"
-								clip-rule="evenodd"></path></svg
-						>
-					</label>
-					<select
-						name="filter"
-						class="select select-bordered"
-						x-model="filter"
-					>
-						<option selected>Household</option>
-						<option>Appliance</option>
-						<option>Location</option>
-						<option value="EnergySource">Energy</option>
-					</select>
-				</div>
-				<button type="submit" class="btn btn-primary">Submit</button>
-			</form>
-		</div>
+					<option selected>Household</option>
+					<option>Appliance</option>
+					<option>Location</option>
+					<option value="EnergySource">Energy</option>
+				</select>
+			</div>
+			<button type="submit">Submit</button>
+		</form>
 	</main>
 </Layout>
 
@@ -144,3 +162,14 @@ const { data: energySources } = await supabase.from("energy_source").select();
 		}));
 	});
 </script>
+
+<style>
+	main {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		min-height: 100vh;
+		text-align: center;
+	}
+</style>
